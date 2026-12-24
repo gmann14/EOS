@@ -366,7 +366,12 @@ class FeedInTariffEnergyCharts(FeedInTariffProvider):
                         now=now, resolution_seconds=source_resolution_seconds
                     ):
                         # We have enough history, but not every expected source interval.
-                        start_datetime = gross_start_datetime
+                        # After an outage the last published interval lies before the
+                        # start. Fetch from there, so that published values replace the
+                        # predicted ones of the outage.
+                        start_datetime = min(
+                            gross_start_datetime, to_datetime(self.highest_orig_datetime)
+                        )
                         needs_update = True
         else:
             needs_update = True

@@ -346,7 +346,12 @@ class ElecPriceEnergyCharts(ElecPriceProvider):
                     if not self._has_complete_published_horizon(
                         now=now, resolution_seconds=source_resolution_seconds
                     ):
-                        start_datetime = gross_start_datetime
+                        # After an outage the last published interval lies before the
+                        # start. Fetch from there, so that published values replace the
+                        # predicted ones of the outage.
+                        start_datetime = min(
+                            gross_start_datetime, to_datetime(self.highest_orig_datetime)
+                        )
                         needs_update = True
         else:
             needs_update = True

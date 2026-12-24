@@ -843,6 +843,21 @@ class TestElecPriceEnergyCharts:
         assert len(raw_result) == 1
         assert not raw_result.isna().any()
 
+        # When the source answers again a day later, the request has to reach back to the
+        # last published price, or the predicted prices of the outage stay in the history.
+        get_ems().set_start_datetime(new_start.add(days=1))
+        provider._request_paused_until = None
+        with (
+            patch.object(
+                provider, "_request_forecast", return_value=energy_charts_data
+            ) as mock_request,
+            patch.object(ElecPriceEnergyCharts, "_predict_ets", side_effect=fake_ets),
+        ):
+            await provider.update_data(force_enable=True)
+        assert mock_request.call_args.kwargs["start_date"] == to_datetime(
+            last_good, as_string="YYYY-MM-DD"
+        )
+
     @pytest.mark.parametrize(
         "status_code, exception",
         [(400, requests.exceptions.HTTPError), (500, requests.exceptions.HTTPError), (200, None)],
